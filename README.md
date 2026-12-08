@@ -6,6 +6,7 @@ PHP helper class to provide useful string functions.
 - [Author](#author)
 - [Requirements](#requirements)
 - [Installation](#installation)
+- [Tests](#tests)
 - [Usage](#usage)
 
 ## License
@@ -21,12 +22,20 @@ This project is open source and available under the [MIT License](LICENSE).
 
 ## Requirements
 
-* PHP `^8.0` (Tested up to `8.4`)
+- PHP `^8.0` (Tested up to `8.5`)
 
 ## Installation
 
-```
+```shell
 composer require bayfrontmedia/php-string-helpers
+```
+
+## Tests
+
+```shell
+composer install
+composer test
+composer analyse
 ```
 
 ## Usage
@@ -48,7 +57,7 @@ composer require bayfrontmedia/php-string-helpers
 - [uuidToBin](#uuidtobin)
 - [hasComplexity](#hascomplexity)
 
-Depreciated:
+Deprecated:
 
 - [has](#has)
 - [hasSpace](#hasspace)
@@ -231,6 +240,8 @@ echo Str::camelCase($string);
 
 Converts string to kebab case (URL-friendly slug), replacing any non-alpha and non-numeric characters with a hyphen.
 
+Accented Latin letters are replaced with their ASCII equivalents (`é` becomes `e`, `ß` becomes `ss`), and apostrophes (`'`) are removed.
+
 **Parameters:**
 
 - `$string` (string)
@@ -258,10 +269,12 @@ echo Str::kebabCase($string);
 
 Converts string to snake case, replacing any non-alpha and non-numeric characters with an underscore.
 
+Accented Latin letters are replaced with their ASCII equivalents (`é` becomes `e`, `ß` becomes `ss`).
+
 **Parameters:**
 
 - `$string` (string)
-- `$lowercase = false` (bool): Convert string to lowercase
+- `$lowercase = true` (bool): Convert string to lowercase
 
 **Returns:**
 
@@ -290,7 +303,7 @@ Return a random string of specified length and type.
 **Parameters:**
 
 - `$length = 8` (int)
-- `$type = self::RANDOM_TYPE_ALL` (string): Any `RANDOM_TYPE_*` constant)
+- `$type = self::RANDOM_TYPE_ALL` (string): Any `RANDOM_TYPE_*` constant
 
 Valid `$type` constants include:
 
@@ -304,7 +317,8 @@ Valid `$type` constants include:
 - `RANDOM_TYPE_ALPHANUMERIC_UPPER`
 - `RANDOM_TYPE_ALL`: Alphanumeric and special characters
 
-Backticks and quotation marks are excluded from special characters for safely inserting into a database.
+Backticks and quotation marks are excluded from special characters.
+This does not make the string safe to use in SQL, HTML or a shell command without escaping.
 
 **Returns:**
 
@@ -334,6 +348,10 @@ Return a cryptographically secure unique identifier (UID) comprised of lowercase
 
 - (string)
 
+**Throws:**
+
+- `ValueError`: If `$length` is less than `1`
+
 **Example:**
 
 ```php
@@ -341,6 +359,8 @@ use Bayfront\StringHelpers\Str;
 
 echo Str::uid(16);
 ```
+
+<hr />
 
 ### uuid4
 
@@ -394,7 +414,7 @@ echo Str::uuid7();
 
 **Description:**
 
-Is string a valid UUID?
+Is string a valid UUID (versions 1-8)?
 
 **Parameters:**
 
@@ -446,6 +466,8 @@ $uuid = Str::binToUuid($binary);
 
 Convert UUID to 16 byte binary string.
 
+Returns an empty string (and PHP emits a warning) if the UUID is not hexadecimal.
+
 **Parameters:**
 
 - `$uuid` (string)
@@ -469,6 +491,8 @@ $bin = Str::uuidToBin('9b77a49f-5d5a-4699-a8e0-21d010fdd9bc');
 **Description:**
 
 Verify input string has a specified complexity.
+
+Lengths and special characters are counted in characters for valid UTF-8 strings, otherwise in bytes.
 
 **Parameters:**
 
@@ -502,7 +526,7 @@ if (!Str::hasComplexity('abc123', 8, 32, 1, 1, 1, 1)) {
 
 Checks if string contains a case-sensitive needle.
 
-This method has been depreciated in favor of PHP native function `str_contains`.
+This method has been deprecated in favor of PHP native function `str_contains`.
 
 **Parameters:**
 
@@ -533,9 +557,9 @@ if (Str::has($string, 'this')) {
 
 **Description:**
 
-Checks if string contains any whitespace.
+Checks if string contains a space character (`" "`).
 
-This method has been depreciated in favor of PHP native function `str_contains`.
+This method has been deprecated in favor of PHP native function `str_contains`.
 
 **Parameters:**
 
@@ -567,7 +591,7 @@ if (Str::hasSpace($string)) {
 
 Checks if a string starts with a given case-sensitive string.
 
-This method has been depreciated in favor of PHP native function `str_starts_with`.
+This method has been deprecated in favor of PHP native function `str_starts_with`.
 
 **Parameters:**
 
@@ -600,7 +624,7 @@ if (Str::startsWith($string, 'this')) {
 
 Checks if a string ends with a given case-sensitive string.
 
-This method has been depreciated in favor of PHP native function `str_ends_with`.
+This method has been deprecated in favor of PHP native function `str_ends_with`.
 
 **Parameters:**
 
@@ -633,7 +657,7 @@ if (Str::endsWith($string, 'string.')) {
 
 Return a UUID v4 string.
 
-This method has been depreciated in favor of [Str::uuid4](#uuid4) and [Str::uuid7](#uuid7).
+This method has been deprecated in favor of [Str::uuid4](#uuid4) and [Str::uuid7](#uuid7).
 
 **Parameters:**
 

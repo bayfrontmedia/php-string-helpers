@@ -2,6 +2,8 @@
 
 namespace Bayfront\StringHelpers;
 
+use ValueError;
+
 class Str
 {
 
@@ -88,7 +90,7 @@ class Str
 
         // Non-alpha and non-numeric characters become spaces
 
-        $string = preg_replace("/[^a-z0-9]+/i", " ", $string);
+        $string = preg_replace('/[^a-z0-9]+/i', ' ', $string) ?? '';
 
         $string = ucwords(strtolower(trim($string)));
 
@@ -107,22 +109,13 @@ class Str
     public static function kebabCase(string $string, bool $lowercase = false): string
     {
 
-        $string = str_replace("'", '', $string);
+        $string = str_replace("'", '', self::transliterate($string));
 
-        // Replace non letter or digit with hyphen (-)
-        $string = preg_replace('/[^a-z0-9]+/i', '-', $string);
-
-        // Transliterate
-        $string = iconv('utf-8', 'us-ascii//TRANSLIT', $string);
-
-        // Trim
-        $string = trim($string, '-');
-
-        // Remove duplicate -
-        $string = preg_replace('/-+/', '-', $string);
+        // Replace any run of non letter or digit characters with a single hyphen (-)
+        $string = trim(preg_replace('/[^a-z0-9]+/i', '-', $string) ?? '', '-');
 
         if (true === $lowercase) {
-            return self::lowercase($string);
+            return strtolower($string);
         }
 
         return $string;
@@ -140,47 +133,69 @@ class Str
     public static function snakeCase(string $string, bool $lowercase = true): string
     {
 
-        // Replace non letter or digit with underscore (_)
-        $string = preg_replace('/[^a-z0-9]+/i', '_', $string);
-
-        // Transliterate
-        $string = iconv('utf-8', 'us-ascii//TRANSLIT', $string);
-
-        // Trim
-        $string = trim($string, '_');
-
-        // Remove duplicate _
-        $string = preg_replace('/_+/', '_', $string);
+        // Replace any run of non letter or digit characters with a single underscore (_)
+        $string = trim(preg_replace('/[^a-z0-9]+/i', '_', self::transliterate($string)) ?? '', '_');
 
         if (true === $lowercase) {
-            return self::lowercase($string);
+            return strtolower($string);
         }
 
         return $string;
 
     }
 
-    private static array $alpha_lower = [
-        'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm',
-        'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z'
+    /**
+     * Latin-1 Supplement and Latin Extended-A letters, with their ASCII equivalents.
+     */
+    private const TRANSLITERATIONS = [
+        'À' => 'A', 'Á' => 'A', 'Â' => 'A', 'Ã' => 'A', 'Ä' => 'A', 'Å' => 'A', 'Æ' => 'AE', 'Ç' => 'C',
+        'È' => 'E', 'É' => 'E', 'Ê' => 'E', 'Ë' => 'E', 'Ì' => 'I', 'Í' => 'I', 'Î' => 'I', 'Ï' => 'I',
+        'Ð' => 'D', 'Ñ' => 'N', 'Ò' => 'O', 'Ó' => 'O', 'Ô' => 'O', 'Õ' => 'O', 'Ö' => 'O', 'Ø' => 'O',
+        'Ù' => 'U', 'Ú' => 'U', 'Û' => 'U', 'Ü' => 'U', 'Ý' => 'Y', 'Þ' => 'TH', 'ß' => 'ss', 'à' => 'a',
+        'á' => 'a', 'â' => 'a', 'ã' => 'a', 'ä' => 'a', 'å' => 'a', 'æ' => 'ae', 'ç' => 'c', 'è' => 'e',
+        'é' => 'e', 'ê' => 'e', 'ë' => 'e', 'ì' => 'i', 'í' => 'i', 'î' => 'i', 'ï' => 'i', 'ð' => 'd',
+        'ñ' => 'n', 'ò' => 'o', 'ó' => 'o', 'ô' => 'o', 'õ' => 'o', 'ö' => 'o', 'ø' => 'o', 'ù' => 'u',
+        'ú' => 'u', 'û' => 'u', 'ü' => 'u', 'ý' => 'y', 'þ' => 'th', 'ÿ' => 'y', 'Ā' => 'A', 'ā' => 'a',
+        'Ă' => 'A', 'ă' => 'a', 'Ą' => 'A', 'ą' => 'a', 'Ć' => 'C', 'ć' => 'c', 'Ĉ' => 'C', 'ĉ' => 'c',
+        'Ċ' => 'C', 'ċ' => 'c', 'Č' => 'C', 'č' => 'c', 'Ď' => 'D', 'ď' => 'd', 'Đ' => 'D', 'đ' => 'd',
+        'Ē' => 'E', 'ē' => 'e', 'Ĕ' => 'E', 'ĕ' => 'e', 'Ė' => 'E', 'ė' => 'e', 'Ę' => 'E', 'ę' => 'e',
+        'Ě' => 'E', 'ě' => 'e', 'Ĝ' => 'G', 'ĝ' => 'g', 'Ğ' => 'G', 'ğ' => 'g', 'Ġ' => 'G', 'ġ' => 'g',
+        'Ģ' => 'G', 'ģ' => 'g', 'Ĥ' => 'H', 'ĥ' => 'h', 'Ħ' => 'H', 'ħ' => 'h', 'Ĩ' => 'I', 'ĩ' => 'i',
+        'Ī' => 'I', 'ī' => 'i', 'Ĭ' => 'I', 'ĭ' => 'i', 'Į' => 'I', 'į' => 'i', 'İ' => 'I', 'ı' => 'i',
+        'Ĳ' => 'IJ', 'ĳ' => 'ij', 'Ĵ' => 'J', 'ĵ' => 'j', 'Ķ' => 'K', 'ķ' => 'k', 'ĸ' => 'k', 'Ĺ' => 'L',
+        'ĺ' => 'l', 'Ļ' => 'L', 'ļ' => 'l', 'Ľ' => 'L', 'ľ' => 'l', 'Ŀ' => 'L', 'ŀ' => 'l', 'Ł' => 'L',
+        'ł' => 'l', 'Ń' => 'N', 'ń' => 'n', 'Ņ' => 'N', 'ņ' => 'n', 'Ň' => 'N', 'ň' => 'n', 'ŉ' => 'n',
+        'Ŋ' => 'N', 'ŋ' => 'n', 'Ō' => 'O', 'ō' => 'o', 'Ŏ' => 'O', 'ŏ' => 'o', 'Ő' => 'O', 'ő' => 'o',
+        'Œ' => 'OE', 'œ' => 'oe', 'Ŕ' => 'R', 'ŕ' => 'r', 'Ŗ' => 'R', 'ŗ' => 'r', 'Ř' => 'R', 'ř' => 'r',
+        'Ś' => 'S', 'ś' => 's', 'Ŝ' => 'S', 'ŝ' => 's', 'Ş' => 'S', 'ş' => 's', 'Š' => 'S', 'š' => 's',
+        'Ţ' => 'T', 'ţ' => 't', 'Ť' => 'T', 'ť' => 't', 'Ŧ' => 'T', 'ŧ' => 't', 'Ũ' => 'U', 'ũ' => 'u', 'Ū' => 'U', 'ū' => 'u',
+        'Ŭ' => 'U', 'ŭ' => 'u', 'Ů' => 'U', 'ů' => 'u', 'Ű' => 'U', 'ű' => 'u', 'Ų' => 'U', 'ų' => 'u',
+        'Ŵ' => 'W', 'ŵ' => 'w', 'Ŷ' => 'Y', 'ŷ' => 'y', 'Ÿ' => 'Y', 'Ź' => 'Z', 'ź' => 'z', 'Ż' => 'Z',
+        'ż' => 'z', 'Ž' => 'Z', 'ž' => 'z', 'ſ' => 's'
     ];
 
-    private static array $alpha_upper = [
-        'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M',
-        'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'
-    ];
+    /**
+     * Replace accented Latin letters with their ASCII equivalents.
+     * All other characters are left unchanged.
+     *
+     * @param string $string
+     * @return string
+     */
+    private static function transliterate(string $string): string
+    {
+        return strtr($string, self::TRANSLITERATIONS);
+    }
 
-    private static array $number = [
-        '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'
-    ];
+    private const CHARS_ALPHA_LOWER = 'abcdefghijklmnopqrstuvwxyz';
+    private const CHARS_ALPHA_UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    private const CHARS_NUMERIC = '0123456789';
+    private const CHARS_NONZERO = '123456789';
 
     /*
-     * Omit backticks and quotation marks for safely inserting into a database
+     * Backticks and quotation marks are omitted.
+     * This does not make the string safe to use in SQL, HTML or a shell command without escaping.
      */
-    private static array $symbol = [
-        "-", "=", "/", "\\", "[", "]", ";", ",", ".", "~", "!", "@", "#", "$", "%",
-        "^", "&", "*", "(", ")", "_", "+", "{", "}", "|", ":", "?", "<", ">"
-    ];
+    private const CHARS_SYMBOL = '-=/\\[];,.~!@#$%^&*()_+{}|:?<>';
 
     public const RANDOM_TYPE_NONZERO = 'nonzero';
     public const RANDOM_TYPE_NUMERIC = 'numeric';
@@ -204,44 +219,29 @@ class Str
     public static function random(int $length = 8, string $type = self::RANDOM_TYPE_ALL): string
     {
 
-        /*
-         * Numeric types can use random_int
-         */
-
-        if ($type === self::RANDOM_TYPE_NUMERIC) {
-            $result = '';
-            for ($i = 0; $i < $length; $i++) {
-                $result .= random_int(0, 9);
-            }
-            return $result;
-        } else if ($type === self::RANDOM_TYPE_NONZERO) {
-            $result = '';
-            for ($i = 0; $i < $length; $i++) {
-                $result .= random_int(1, 9);
-            }
-            return $result;
-        }
-
         $chars = match ($type) {
-            self::RANDOM_TYPE_ALPHA => array_merge(self::$alpha_lower, self::$alpha_upper),
-            self::RANDOM_TYPE_ALPHA_LOWER => self::$alpha_lower,
-            self::RANDOM_TYPE_ALPHA_UPPER => self::$alpha_upper,
-            self::RANDOM_TYPE_ALPHANUMERIC => array_merge(self::$alpha_lower, self::$alpha_upper, self::$number),
-            self::RANDOM_TYPE_ALPHANUMERIC_LOWER => array_merge(self::$alpha_lower, self::$number),
-            self::RANDOM_TYPE_ALPHANUMERIC_UPPER => array_merge(self::$alpha_upper, self::$number),
-            default => array_merge(self::$alpha_lower, self::$alpha_upper, self::$number, self::$symbol), // All
+            self::RANDOM_TYPE_NONZERO => self::CHARS_NONZERO,
+            self::RANDOM_TYPE_NUMERIC => self::CHARS_NUMERIC,
+            self::RANDOM_TYPE_ALPHA => self::CHARS_ALPHA_LOWER . self::CHARS_ALPHA_UPPER,
+            self::RANDOM_TYPE_ALPHA_LOWER => self::CHARS_ALPHA_LOWER,
+            self::RANDOM_TYPE_ALPHA_UPPER => self::CHARS_ALPHA_UPPER,
+            self::RANDOM_TYPE_ALPHANUMERIC => self::CHARS_ALPHA_LOWER . self::CHARS_ALPHA_UPPER . self::CHARS_NUMERIC,
+            self::RANDOM_TYPE_ALPHANUMERIC_LOWER => self::CHARS_ALPHA_LOWER . self::CHARS_NUMERIC,
+            self::RANDOM_TYPE_ALPHANUMERIC_UPPER => self::CHARS_ALPHA_UPPER . self::CHARS_NUMERIC,
+            default => self::CHARS_ALPHA_LOWER . self::CHARS_ALPHA_UPPER . self::CHARS_NUMERIC . self::CHARS_SYMBOL, // All
         };
 
-        shuffle($chars);
+        // Numeric types use random_int, as they always have
+        $numeric = $type === self::RANDOM_TYPE_NUMERIC || $type === self::RANDOM_TYPE_NONZERO;
 
-        $return = [];
+        $max = strlen($chars) - 1;
+        $result = '';
 
-        while (count($return) < $length) {
-            $k = array_rand($chars);
-            $return[] = $chars[$k];
+        for ($i = 0; $i < $length; $i++) {
+            $result .= $chars[$numeric ? random_int(0, $max) : mt_rand(0, $max)];
         }
 
-        return implode('', $return);
+        return $result;
 
     }
 
@@ -250,10 +250,19 @@ class Str
      *
      * @param int $length
      * @return string
+     * @throws ValueError
      */
     public static function uid(int $length = 8): string
     {
-        return substr(bin2hex(random_bytes((int)ceil($length / 2))), 0, $length);
+
+        if ($length < 1) {
+            // Same exception random_bytes() has always thrown for this length
+            throw new ValueError('random_bytes(): Argument #1 ($length) must be greater than 0');
+        }
+
+        // Rounds up without overflowing when $length is PHP_INT_MAX
+        return substr(bin2hex(random_bytes(intdiv($length - 1, 2) + 1)), 0, $length);
+
     }
 
     /**
@@ -292,32 +301,40 @@ class Str
 
         $timestamp = (int)(microtime(true) * 1000);
 
-        // Prevent backward clock movement from breaking sort order
-        if ($timestamp < $last_timestamp) {
-            $timestamp = $last_timestamp;
-        }
-
         if ($timestamp > $last_timestamp) {
 
             $last_timestamp = $timestamp;
 
-            // RFC 9562 recommends a randomized starting sequence
-            $sequence = random_int(0, 0x0fff);
+            /*
+             * RFC 9562 recommends a randomized starting sequence.
+             * Starting in the lower half leaves room for at least 2048 UUIDs per millisecond.
+             */
+            $sequence = random_int(0, 0x07ff);
 
-        } else {
+        } else { // Same millisecond, or the clock moved backwards
 
             $sequence++;
 
             if ($sequence > 0x0fff) {
 
-                // Wait until the next millisecond
+                if ($timestamp < $last_timestamp) {
 
-                do {
-                    $timestamp = (int)(microtime(true) * 1000);
-                } while ($timestamp <= $last_timestamp);
+                    // The clock moved backwards: advance the timestamp instead of waiting for the clock to catch up
+                    $last_timestamp++;
 
-                $last_timestamp = $timestamp;
-                $sequence = random_int(0, 0x0fff);
+                } else {
+
+                    // Wait until the next millisecond
+
+                    do {
+                        $timestamp = (int)(microtime(true) * 1000);
+                    } while ($timestamp <= $last_timestamp);
+
+                    $last_timestamp = $timestamp;
+
+                }
+
+                $sequence = random_int(0, 0x07ff);
 
             }
 
@@ -342,7 +359,7 @@ class Str
     }
 
     /**
-     * Is string a valid UUID?
+     * Is string a valid UUID (versions 1-8)?
      *
      * @param string $uuid
      * @return bool
@@ -350,7 +367,7 @@ class Str
     public static function isValidUuid(string $uuid): bool
     {
         return preg_match(
-                '/^[0-9a-f]{8}-[0-9a-f]{4}-[1-57][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i',
+                '/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\z/i',
                 $uuid) === 1;
     }
 
@@ -376,16 +393,21 @@ class Str
     /**
      * Convert UUID to 16 byte binary string.
      *
+     * Returns an empty string (and PHP emits a warning) if the UUID is not hexadecimal.
+     *
      * @param string $uuid
      * @return string
      */
     public static function uuidToBin(string $uuid): string
     {
-        return hex2bin(str_replace('-', '', $uuid));
+        $binary = hex2bin(str_replace('-', '', $uuid));
+        return $binary === false ? '' : $binary;
     }
 
     /**
      * Verify input string has a specified complexity.
+     *
+     * Lengths and special characters are counted in characters for valid UTF-8 strings, otherwise in bytes.
      *
      * @param string $string
      * @param int $min_length
@@ -399,11 +421,14 @@ class Str
     public static function hasComplexity(string $string, int $min_length, int $max_length, int $lowercase, int $uppercase, int $digits, int $special_chars): bool
     {
 
-        if (strlen($string) < $min_length) {
+        $utf8 = mb_check_encoding($string, 'UTF-8');
+        $length = $utf8 ? mb_strlen($string, 'UTF-8') : strlen($string);
+
+        if ($length < $min_length) {
             return false;
         }
 
-        if ($max_length > 0 && strlen($string) > $max_length) {
+        if ($max_length > 0 && $length > $max_length) {
             return false;
         }
 
@@ -419,7 +444,7 @@ class Str
             return false;
         }
 
-        if ($special_chars > 0 && preg_match_all('/[^A-Za-z0-9]/', $string) < $special_chars) {
+        if ($special_chars > 0 && preg_match_all($utf8 ? '/[^A-Za-z0-9]/u' : '/[^A-Za-z0-9]/', $string) < $special_chars) {
             return false;
         }
 
@@ -429,14 +454,14 @@ class Str
 
     /*
      * |--------------------------------------------------------------------------
-     * | Depreciated
+     * | Deprecated
      * |--------------------------------------------------------------------------
      */
 
     /**
      * Checks if string contains a case-sensitive needle.
      *
-     * This method has been depreciated in favor of PHP native function str_contains.
+     * This method has been deprecated in favor of PHP native function str_contains.
      *
      * @param string $string
      * @param string $needle
@@ -449,9 +474,9 @@ class Str
     }
 
     /**
-     * Checks if string contains any whitespace.
+     * Checks if string contains a space character (" ").
      *
-     * This method has been depreciated in favor of PHP native function str_contains.
+     * This method has been deprecated in favor of PHP native function str_contains.
      *
      * @param string $string
      * @return bool
@@ -465,7 +490,7 @@ class Str
     /**
      * Checks if a string starts with a given case-sensitive string.
      *
-     * This method has been depreciated in favor of PHP native function str_starts_with.
+     * This method has been deprecated in favor of PHP native function str_starts_with.
      *
      * @param string $string
      * @param string $starts_with
@@ -474,13 +499,13 @@ class Str
      */
     public static function startsWith(string $string, string $starts_with = ''): bool
     {
-        return (str_starts_with($string, $starts_with));
+        return str_starts_with($string, $starts_with);
     }
 
     /**
      * Checks if a string ends with a given case-sensitive string.
      *
-     * This method has been depreciated in favor of PHP native function str_ends_with.
+     * This method has been deprecated in favor of PHP native function str_ends_with.
      *
      * @param string $string
      * @param string $ends_with
@@ -489,14 +514,13 @@ class Str
      */
     public static function endsWith(string $string, string $ends_with = ''): bool
     {
-        $length = strlen($ends_with);
-        return $length === 0 || (substr($string, -$length) === $ends_with);
+        return str_ends_with($string, $ends_with);
     }
 
     /**
      * Return a UUID v4 string.
      *
-     * This method has been depreciated in favor of Str::uuid4 and Str::uuid7.
+     * This method has been deprecated in favor of Str::uuid4 and Str::uuid7.
      *
      * @return string
      * @deprecated
