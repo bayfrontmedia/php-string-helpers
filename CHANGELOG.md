@@ -12,6 +12,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Fixed` for any bug fixes.
 - `Security` in case of vulnerabilities
 
+## [2.4.0] - 2026.12.08
+
+### Added
+
+- Added PHPUnit tests, PHPStan analysis and a GitHub Actions workflow.
+- Tested up to PHP v8.5.
+
+### Changed
+
+- `kebabCase` and `snakeCase` replace accented Latin letters with their ASCII equivalents 
+  (such as `é` with `e` and `ß` with `ss`) instead of a hyphen or underscore. Output for ASCII strings is unchanged.
+- `isValidUuid` accepts UUID versions 6 and 8, so it returns `true` 
+  for valid v6 and v8 UUIDs which previously returned `false`.
+- `hasComplexity` counts lengths and special characters in characters instead of bytes for valid UTF-8 strings,
+so multibyte strings may give a different result than before. For example, `😀` was counted as 4 characters
+and 4 special characters, and is now counted as 1 of each. Invalid UTF-8 strings are still counted in bytes.
+- `uuid7` starts each millisecond's sequence in the lower half of its range, and no longer waits for the clock to 
+catch up after it moves backwards.
+- Performance improvements in the `kebabCase`, `snakeCase`, `random` and `uuid7` methods.
+
+### Removed
+
+- Removed the `ext-iconv` requirement.
+
+### Fixed
+
+- Fixed `isValidUuid` returning `true` for a UUID followed by a newline. It now returns `false`.
+- Fixed documented default of the `snakeCase` `$lowercase` parameter.
+- Fixed "depreciated" typos.
+
 ## [2.3.3] - 2026.07.18
 
 ### Changed
@@ -57,7 +87,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Expanded functionality of `random` function.
-- Depreciated methods which have been replaced with native PHP 8 functions.
+- Deprecated methods which have been replaced with native PHP 8 functions.
 
 ## [2.1.0] - 2024.10.01
 
@@ -65,9 +95,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Added `uuid4` and `uuid7` methods.
 
-### Depreciated
+### Deprecated
 
-- Depreciated `uuid` method in favor of `uuid4` and `uuid7`.
+- Deprecated `uuid` method in favor of `uuid4` and `uuid7`.
 
 ## [2.0.0] - 2023.01.26
 
